@@ -1,0 +1,2 @@
+# As partes da página só são usadas pelo index.php; não são abertas direto pelo navegador.
+Require all denied
