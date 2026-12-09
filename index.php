@@ -11,6 +11,11 @@ define('SOUZAX', true);
 define('SOUZAX_RAIZ', __DIR__);
 
 require_once SOUZAX_RAIZ . '/includes/config.php';
+require_once SOUZAX_RAIZ . '/includes/seguranca.php';
+
+souzax_cabecalhos_seguros();
+souzax_iniciar_sessao();
+souzax_exigir_login_pagina();
 ?>
 <!DOCTYPE html>
 <!--

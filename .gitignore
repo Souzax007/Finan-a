@@ -1,0 +1,11 @@
+# Rascunhos copiados do painel da Pluggy (podem conter tokens)
+codigo-pego-no-site*
+
+# Credenciais e configuração local
+.env
+*.env
+config/segredos.php
+
+# Senha de entrada (só o hash) e certificados locais
+config/acesso.php
+config/cacert.pem
