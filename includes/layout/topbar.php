@@ -30,7 +30,6 @@
                         <button class="souzax-icon-btn" data-action="toggle-notes" aria-label="Alertas" id="souzax-bell-btn"></button>
                         <div class="souzax-dropdown" id="souzax-notes" role="menu"></div>
                     </div>
-                    <button class="souzax-btn souzax-btn-accent souzax-only-desktop" data-action="new-entry" id="souzax-new-btn"></button>
                     <button class="souzax-avatar" data-action="go" data-route="ajustes" aria-label="Seu perfil" id="souzax-avatar">EU</button>
                 </div>
             </header>
