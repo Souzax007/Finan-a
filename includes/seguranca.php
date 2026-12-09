@@ -23,6 +23,7 @@ function souzax_cabecalhos_seguros(): void
     header("Content-Security-Policy: frame-ancestors 'none'");
     header('Referrer-Policy: no-referrer');
     header('Cache-Control: no-store, max-age=0');
+    if (souzax_https()) header('Strict-Transport-Security: max-age=31536000');
 }
 
 function souzax_iniciar_sessao(): void
@@ -137,16 +138,24 @@ function souzax_bloqueio_restante(): int
     return max(0, $ate - time());
 }
 
+/* Ler, somar e gravar com o arquivo travado: tentativas em paralelo não se perdem na contagem. */
 function souzax_registrar_erro_login(): void
 {
-    $f = souzax_arquivo_tentativas();
-    $d = is_file($f) ? (json_decode((string) @file_get_contents($f), true) ?: []) : [];
+    $h = @fopen(souzax_arquivo_tentativas(), 'c+');
+    if (!$h) return;
+    flock($h, LOCK_EX);
+    $d = json_decode((string) stream_get_contents($h), true) ?: [];
     $d['erros'] = (int) ($d['erros'] ?? 0) + 1;
     if ($d['erros'] >= SOUZAX_TENTATIVAS) {
         $d['bloqueado_ate'] = time() + SOUZAX_BLOQUEIO;
         $d['erros'] = 0;
     }
-    @file_put_contents($f, json_encode($d), LOCK_EX);
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, json_encode($d));
+    fflush($h);
+    flock($h, LOCK_UN);
+    fclose($h);
 }
 
 function souzax_limpar_erros_login(): void

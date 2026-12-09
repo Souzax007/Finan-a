@@ -23,7 +23,7 @@
                 if (old !== null) localStorage.removeItem(k);
             });
         } catch (e) { /* armazenamento indisponível: segue sem migrar */ }
-        try { localStorage.removeItem('assistantOff'); localStorage.removeItem('souzax:assistantOff'); } catch (e) { /* sem armazenamento */ }
+        try { localStorage.removeItem('assistantOff'); localStorage.removeItem('souzax:assistantOff'); localStorage.removeItem('souzax:fixos'); } catch (e) { /* sem armazenamento */ }
     })();
 
     /* ---------- Recursos animados ----------
@@ -1022,7 +1022,9 @@
     /* =========================================================
        Gastos fixos: o que se repete todo mês, achado nos lançamentos do banco
        ========================================================= */
-    const SOUZAX_FIXOS_KEY = 'souzax:fixos'; // só os nomes que você marcou ou escondeu; nenhum valor
+    const SOUZAX_FIXOS_KEY = 'souzax:fixos2'; // só o hash dos nomes que você marcou ou escondeu: nem nomes nem valores
+    /* FNV-1a 32 bits: guarda a escolha sem gravar o nome da loja ou da pessoa no navegador */
+    const chaveFixo = id => { let h = 0x811c9dc5; for (const c of id) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
     const ymKey = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
     /* Os últimos n meses fechados + o mês atual, do mais antigo para o atual */
     function monthsBack(n) {
@@ -1053,10 +1055,10 @@
         } catch (e) { return { ocultos: [], marcados: [] }; }
     }
     function setFixoPref(id, lista) {
-        const p = fixosPrefs();
-        p.ocultos = p.ocultos.filter(x => x !== id);
-        p.marcados = p.marcados.filter(x => x !== id);
-        if (lista) p[lista].push(id);
+        const p = fixosPrefs(), k = chaveFixo(id);
+        p.ocultos = p.ocultos.filter(x => x !== k);
+        p.marcados = p.marcados.filter(x => x !== k);
+        if (lista) p[lista].push(k);
         localStorage.setItem(SOUZAX_FIXOS_KEY, JSON.stringify(p));
     }
     /* Fixo = apareceu em 3+ dos últimos 6 meses, com valor parecido (±25%), poucas vezes por mês e ainda ativo.
@@ -1089,13 +1091,14 @@
             const vezesMes = vistos.reduce((s, k) => s + g.meses[k].n, 0) / Math.max(1, vistos.length);
             const ativo = !!(g.meses[atual] || g.meses[fechados[5]] || g.meses[fechados[4]]);
             const auto = vistos.length >= 3 && estaveis / vistos.length >= .6 && vezesMes <= 3 && ativo;
-            if (prefs.ocultos.includes(g.id)) { ocultos++; return; }
+            const k = chaveFixo(g.id);
+            if (prefs.ocultos.includes(k)) { ocultos++; return; }
             const item = {
                 id: g.id, nome: g.nome, valor: med, dia: Math.round(median(g.dias)), vistos: vistos.length, ultima: g.ultima,
                 cat: Object.entries(g.cats).sort((a, b) => b[1] - a[1])[0][0],
                 conta: (g.contas['Cartão'] || 0) > (g.contas.Conta || 0) ? 'Cartão' : 'Conta',
                 pago: g.meses[atual] ? g.meses[atual].total : 0,
-                marcado: prefs.marcados.includes(g.id), mapa: meses.map(o => !!g.meses[o.k])
+                marcado: prefs.marcados.includes(k), mapa: meses.map(o => !!g.meses[o.k])
             };
             item.status = item.pago > 0 ? 'pago' : hoje > item.dia + 3 ? 'atrasado' : 'previsto';
             if (auto || item.marcado) fixos.push(item);
@@ -1707,7 +1710,7 @@
         'logout': logout,
         'fixo-ocultar': el => { setFixoPref(el.dataset.id, 'ocultos'); renderView(); toast('Tirado dos gastos fixos'); },
         'fixo-marcar': el => { setFixoPref(el.dataset.id, 'marcados'); renderView(); toast('Agora conta como gasto fixo'); },
-        'fixo-reset': () => { fixosPrefs().ocultos.forEach(id => setFixoPref(id, null)); renderView(); },
+        'fixo-reset': () => { const p = fixosPrefs(); p.ocultos = []; localStorage.setItem(SOUZAX_FIXOS_KEY, JSON.stringify(p)); renderView(); },
         'sim-incluir': el => {
             if (!souzaxSim) return;
             const id = el.dataset.id, on = souzaxSim.incluir[id] === false;
